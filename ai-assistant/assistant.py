@@ -45,6 +45,7 @@ def ask_groq(messages):
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
+            "User-Agent": "HeartBeatMusicAssistant/1.0",
         },
         method="POST",
     )
