@@ -4,10 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       prompt:
-        description: "Savol yoki topshiriq (javob kanal uchun inglizcha bo'lishi mumkin)"
-        required: true
+        description: "Ixtiyoriy topshiriq; bo'sh qoldirilsa kunlik kontent paketi tayyorlanadi"
+        required: false
         type: string
-        default: "Create one fresh romantic pop song idea and a YouTube Shorts hook for HeartBeat Music Official."
+  schedule:
+    - cron: "0 12 * * *" # 17:00 Uzbekistan time (UTC+5)
 
 permissions:
   contents: read
@@ -15,12 +16,12 @@ permissions:
 jobs:
   ask-groq:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
       - name: Ask Groq AI
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          USER_PROMPT: ${{ inputs.prompt }}
+          USER_PROMPT: ${{ inputs.prompt || 'Create today\'s complete original content package for HeartBeat Music Official.' }}
         run: |
           python - <<'PY'
           import json
@@ -32,34 +33,38 @@ jobs:
           api_key = os.environ.get("GROQ_API_KEY", "")
           prompt = os.environ.get("USER_PROMPT", "").strip()
           if not api_key:
-              print("XATO: GROQ_API_KEY secret topilmadi. Repository Settings > Secrets and variables > Actions bo'limini tekshiring.")
+              print("ERROR: GROQ_API_KEY secret is missing. Check repository Settings > Secrets and variables > Actions.")
               sys.exit(1)
           if not prompt:
-              print("XATO: prompt bo'sh.")
-              sys.exit(1)
+              prompt = "Create today's complete original content package for HeartBeat Music Official."
           if len(prompt) > 2000:
-              print("XATO: prompt 2000 belgidan oshmasin.")
+              print("ERROR: prompt must be 2000 characters or fewer.")
               sys.exit(1)
 
+          system_prompt = """
+          You are the practical content producer for HeartBeat Music Official.
+          Audience: United States. Write all viewer-facing material in natural US English.
+          Generate one ORIGINAL, distinct daily package with these exact sections:
+          1. SONG CONCEPT: title, genre, mood, tempo range, vocal style, and a short original concept.
+          2. FULL ORIGINAL LYRICS: intro, verse 1, pre-chorus, chorus, verse 2, bridge, final chorus. Do not imitate named artists.
+          3. SUNO PROMPT: concise production prompt, with no copyrighted artist imitation.
+          4. YOUTUBE SEO: clickable title, 2-paragraph description, 10-15 relevant tags, and 3 hashtags.
+          5. SHORTS: 15-30 second hook lyrics and a timed visual/editing plan.
+          6. THUMBNAIL: clear 16:9 thumbnail concept and image-generation prompt; include small HeartBeat Music Official branding.
+          7. PUBLISHING CHECKLIST: practical steps to review audio rights, render, upload, set thumbnail, and schedule.
+          Keep the package original, specific, and ready for a human to produce.
+          Never say the audio or video has already been generated, uploaded, or published.
+          Never claim music is copyright-free without verified license evidence.
+          Do not spend money or credits, upload, schedule, comment, or like anything.
+          """
           payload = {
               "model": "openai/gpt-oss-120b",
               "messages": [
-                  {
-                      "role": "system",
-                      "content": (
-                          "You are the practical content assistant for HeartBeat Music Official. "
-                          "The audience is in the United States. Write viewer-facing content in "
-                          "natural US English. Help with original song ideas, lyrics, Shorts scripts, "
-                          "titles, descriptions, tags, and thumbnail briefs. Be concise and practical. "
-                          "Never claim a video was uploaded or published. Never claim music is "
-                          "copyright-free without verified license evidence. Do not initiate purchases, "
-                          "paid generation, uploads, comments, likes, or scheduling."
-                      )
-                  },
+                  {"role": "system", "content": system_prompt},
                   {"role": "user", "content": prompt}
               ],
-              "temperature": 0.7,
-              "max_tokens": 1200
+              "temperature": 0.8,
+              "max_tokens": 3000
           }
           request = urllib.request.Request(
               "https://api.groq.com/openai/v1/chat/completions",
@@ -72,17 +77,17 @@ jobs:
               method="POST"
           )
           try:
-              with urllib.request.urlopen(request, timeout=45) as response:
+              with urllib.request.urlopen(request, timeout=60) as response:
                   result = json.loads(response.read().decode("utf-8"))
               answer = result["choices"][0]["message"]["content"].strip()
-              print("=== GROQ AI JAVOBI ===")
+              print("=== HEARTBEAT DAILY CONTENT PACKAGE ===")
               print(answer)
-              print("=== TUGADI ===")
+              print("=== END ===")
           except urllib.error.HTTPError as error:
-              print("Groq API xatosi:", error.code)
+              print("Groq API error:", error.code)
               print(error.read().decode("utf-8", errors="replace")[:1500])
               sys.exit(1)
           except Exception as error:
-              print("Ulanish yoki javob xatosi:", str(error))
+              print("Connection or response error:", str(error))
               sys.exit(1)
           PY
