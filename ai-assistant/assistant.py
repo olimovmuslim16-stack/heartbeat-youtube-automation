@@ -10,7 +10,7 @@ import urllib.error
 import urllib.request
 
 API_URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+MODEL = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 
 SYSTEM_PROMPT = """You are the practical content assistant for the YouTube channel
 HeartBeat Music Official. The audience is in the United States and all viewer-facing
