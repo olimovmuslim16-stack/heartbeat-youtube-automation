@@ -21,7 +21,7 @@ jobs:
       - name: Ask Groq AI
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          USER_PROMPT: ${{ inputs.prompt || 'Create today\'s complete original content package for HeartBeat Music Official.' }}
+          USER_PROMPT: ${{ inputs.prompt || 'Create a complete original daily content package for HeartBeat Music Official.' }}
         run: |
           python - <<'PY'
           import json
