@@ -1,0 +1,87 @@
+name: Groq AI Assistant
+
+on:
+  workflow_dispatch:
+    inputs:
+      prompt:
+        description: "Savol yoki topshiriq (javob kanal uchun inglizcha bo'lishi mumkin)"
+        required: true
+        type: string
+        default: "Create one fresh romantic pop song idea and a YouTube Shorts hook for HeartBeat Music Official."
+
+permissions:
+  contents: read
+
+jobs:
+  ask-groq:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ask Groq AI
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          USER_PROMPT: ${{ inputs.prompt }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+
+          api_key = os.environ.get("GROQ_API_KEY", "")
+          prompt = os.environ.get("USER_PROMPT", "").strip()
+          if not api_key:
+              print("XATO: GROQ_API_KEY secret topilmadi. Repository Settings > Secrets and variables > Actions bo'limini tekshiring.")
+              sys.exit(1)
+          if not prompt:
+              print("XATO: prompt bo'sh.")
+              sys.exit(1)
+          if len(prompt) > 2000:
+              print("XATO: prompt 2000 belgidan oshmasin.")
+              sys.exit(1)
+
+          payload = {
+              "model": "llama-3.3-70b-versatile",
+              "messages": [
+                  {
+                      "role": "system",
+                      "content": (
+                          "You are the practical content assistant for HeartBeat Music Official. "
+                          "The audience is in the United States. Write viewer-facing content in "
+                          "natural US English. Help with original song ideas, lyrics, Shorts scripts, "
+                          "titles, descriptions, tags, and thumbnail briefs. Be concise and practical. "
+                          "Never claim a video was uploaded or published. Never claim music is "
+                          "copyright-free without verified license evidence. Do not initiate purchases, "
+                          "paid generation, uploads, comments, likes, or scheduling."
+                      )
+                  },
+                  {"role": "user", "content": prompt}
+              ],
+              "temperature": 0.7,
+              "max_tokens": 1200
+          }
+          request = urllib.request.Request(
+              "https://api.groq.com/openai/v1/chat/completions",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={
+                  "Authorization": "Bearer " + api_key,
+                  "Content-Type": "application/json"
+              },
+              method="POST"
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=45) as response:
+                  result = json.loads(response.read().decode("utf-8"))
+              answer = result["choices"][0]["message"]["content"].strip()
+              print("=== GROQ AI JAVOBI ===")
+              print(answer)
+              print("=== TUGADI ===")
+          except urllib.error.HTTPError as error:
+              print("Groq API xatosi:", error.code)
+              print(error.read().decode("utf-8", errors="replace")[:1500])
+              sys.exit(1)
+          except Exception as error:
+              print("Ulanish yoki javob xatosi:", str(error))
+              sys.exit(1)
+          PY
