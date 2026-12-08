@@ -1,0 +1,33 @@
+name: YouTube publish (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      video_path:
+        description: "Repository path to a reviewed MP4 file"
+        required: true
+        default: "uploads/approved-video.mp4"
+      privacy_status:
+        description: "Start with private for a test upload"
+        required: true
+        type: choice
+        options:
+          - private
+          - unlisted
+          - public
+        default: private
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain required setup
+        run: |
+          echo "YouTube publishing is not configured yet."
+          echo "Add Google OAuth secrets and a reviewed upload script before enabling publishing."
+          echo "Requested file: ${{ inputs.video_path }}"
+          echo "Requested privacy: ${{ inputs.privacy_status }}"
+          echo "No upload was performed."
